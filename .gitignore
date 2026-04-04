@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# 模型权重（大文件，按需追踪）
+*.pt
+*.pth
+
+# 日志 / 输出
+output/
+runs/
+logs/
+
+# IDE / 工具
+.claude/
+
+# 系统
+.DS_Store
+Thumbs.db
