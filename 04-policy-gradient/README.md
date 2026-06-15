@@ -28,7 +28,9 @@ $$
 |------|------|----------------|
 | `01_reinforce.py` | REINFORCE | 蒙特卡洛完整回报 |
 | `02_actor_critic.py` | Actor-Critic | TD 误差（单步） |
-| `03-ppo/03_ppo.py` | PPO-Clip | GAE 优势函数 |
+| `03_trpo.py` | TRPO | GAE 优势函数 + KL 信赖域约束 |
+| `04-ppo/04_ppo.py` | PPO-Clip | GAE 优势函数 |
+
 
 ---
 
@@ -161,7 +163,92 @@ def update(self, transition_dict):
 
 ---
 
-## 三者对比
+## 4. TRPO（Trust Region Policy Optimization）
+
+### 理论
+
+PPO 用 Clip 软性限制更新幅度，TRPO 则从理论上给出了严格的约束：每次更新必须满足新旧策略之间的 KL 散度不超过阈值 $\delta$。
+
+实现上，与 PPO 的主要区别为，策略网络的更新复杂很多。
+
+**约束优化问题**：
+
+$$
+\max_\theta \quad \mathcal{L}(\theta) = \mathbb{E}\left[\frac{\pi_\theta(a|s)}{\pi_{\theta_{\text{old}}}(a|s)} \hat{A}\right]
+$$
+
+$$
+\text{s.t.} \quad \mathbb{E}\left[D_{\text{KL}}\!\left(\pi_{\theta_{\text{old}}} \,\|\, \pi_\theta\right)\right] \leq \delta
+$$
+
+直接对这个约束问题求解代价极高，TRPO 做了两个近似：
+
+1. **自然梯度方向**：对 KL 约束做二阶泰勒展开，问题转化为求解线性方程组：
+
+$$
+H x = g \quad \Longrightarrow \quad x = H^{-1}g
+$$
+
+其中 $H$ 是 KL 散度关于策略参数的 **Fisher 信息矩阵**（即 Hessian），$g$ 是代理目标的梯度。
+
+2. **最大步长**：满足 KL 约束的最大系数为：
+
+$$
+\beta^* = \sqrt{\frac{2\delta}{x^\top H x}}
+$$
+
+参数更新方向为 $\Delta\theta = \beta^* \cdot x$。
+
+**求解 $H^{-1}g$：共轭梯度法**
+
+直接构造并求逆 Fisher 矩阵开销是 $O(n^2)$，不可行。共轭梯度法只需要计算 **矩阵-向量乘积** $Hp$，通过自动微分实现：
+
+$$
+Hp = \nabla_\theta \left[ (\nabla_\theta D_{\text{KL}})^\top p \right]
+$$
+
+迭代 10 步即可得到 $H^{-1}g$ 的近似解，无需显式构造矩阵。
+
+**满足约束：回溯线搜索**
+
+二阶近似不精确，直接用 $\beta^* x$ 未必真正满足 KL 约束。因此沿搜索方向做回溯：
+
+$$
+\theta_{\text{new}} = \theta_{\text{old}} + \alpha^i \cdot \beta^* x, \quad i = 0, 1, 2, \ldots
+$$
+
+找到第一个同时满足**目标提升** $\mathcal{L}(\theta_{\text{new}}) > \mathcal{L}(\theta_{\text{old}})$ 且 **KL 不超限** $D_{\text{KL}} \leq \delta$ 的步长。
+
+### 代码
+
+```python
+def policy_learn(self, states, actions, old_action_dists, old_log_probs, advantage):
+    # 1. 计算代理目标梯度 g
+    surrogate_obj = compute_surrogate_obj(...)
+    grads = torch.autograd.grad(surrogate_obj, self.actor.parameters())
+    obj_grad = torch.cat([grad.view(-1) for grad in grads]).detach()
+
+    # 2. 共轭梯度求 x = H^{-1}g（Hv 通过两次自动微分计算）
+    descent_direction = self.conjugate_gradient(obj_grad, states, old_action_dists)
+
+    # 3. 计算满足 KL 约束的最大步长系数
+    Hd = self.hessian_matrix_vector_product(states, old_action_dists, descent_direction)
+    max_coef = sqrt(2δ / (d^T H d + ε))
+
+    # 4. 回溯线搜索，找到真正满足约束的参数
+    new_para = self.line_search(..., descent_direction * max_coef)
+    vector_to_parameters(new_para, self.actor.parameters())
+```
+
+> Critic 仍用 Adam 直接更新，只有 Actor 走信赖域流程。
+
+**与 PPO 的对比**：PPO 用 Clip 隐式约束更新幅度，实现简单但无理论保证；TRPO 严格满足 KL 约束，理论更扎实，但每次更新需要共轭梯度迭代 + 线搜索，计算开销更高，工程上较少使用。
+
+---
+
+## 四者对比
+
+环境均为 CartPole-v1
 
 ```
 REINFORCE
@@ -174,24 +261,13 @@ Actor-Critic（改进回报估计）
  ├─ 网络：PolicyNet + ValueNet
  └─ 更新：每步一次，数据用完即丢
 
+TRPO（严格信赖域约束）
+ ├─ 回报：GAE λ 加权优势              ← 偏差/方差可调
+ ├─ 网络：PolicyNet + ValueNet
+ └─ 更新：每回合一次，共轭梯度求自然梯度方向 + 线搜索保证 KL ≤ δ
+
 PPO（改进更新机制）
  ├─ 回报：GAE λ 加权优势              ← 偏差/方差可调
  ├─ 网络：PolicyNet + ValueNet
  └─ 更新：每回合，同批数据复用 epochs 次 + Clip 约束步长
-```
-
----
-
-## 运行
-
-环境均为 CartPole-v1
-
-```bash
-cd 04-policy-gradient
-
-python 01_reinforce.py       # REINFORCE
-python 02_actor_critic.py    # Actor-Critic
-
-cd 03-ppo
-python 03_ppo.py      # PPO
 ```

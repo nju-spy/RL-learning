@@ -1,6 +1,6 @@
 # RL Learning
 
-个人强化学习算法学习与实现，覆盖从表格方法到离线强化学习的主流算法。
+个人强化学习算法学习与实现，覆盖从表格方法、深度强化学习到离线强化学习的主流算法。
 
 ---
 
@@ -68,14 +68,15 @@ RL-learning/
 ├── 04-policy-gradient/         # 策略梯度方法
 │   ├── 01_reinforce.py         # REINFORCE
 │   ├── 02_actor_critic.py      # Actor-Critic
-│   └── 03-ppo/                 # PPO（Walker2d）
+│   ├── 03_trpo.py              # TRPO
+│   └── 04-ppo/                 # PPO（Walker2d）
 │       ├── PPO.py
 │       ├── Walker-ppo.py
 │       └── Walker-test.py
 ├── 05-continuous-control/     # 连续控制
 │   ├── 01_ddpg.py             # DDPG
 │   ├── 02_td3.py              # TD3
-│   └── SAC.py                 # SAC
+│   └── 03_sac_.py                 # SAC
 ├── 06-offline-rl/             # 离线强化学习
 │   └── 01_bcq.py              # BCQ
 └── utils/
