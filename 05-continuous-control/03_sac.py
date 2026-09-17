@@ -19,12 +19,12 @@ class PolicyNetContinuous(torch.nn.Module):
         # 前向传播得到动作和对应的对数概率密度
         x = F.relu(self.fc1(x))
         mu = self.fc_mu(x)
-        std = F.softplus(self.fc_std(x)) # softplus保证 std>0
+        std = F.softplus(self.fc_std(x)) # softplus 保证 std>0
         dist = Normal(mu, std)
         normal_sample = dist.rsample()  # rsample()重参数化采样
         log_prob = dist.log_prob(normal_sample)
         action = torch.tanh(normal_sample)
-        # 计算tanh_normal分布的对数概率密度
+        # 计算 tanh_normal分布 的对数概率密度
         action = action * self.action_bound
         log_prob = log_prob - torch.log(1 - torch.tanh(action).pow(2) + 1e-7)
         return action, log_prob
@@ -63,9 +63,9 @@ class SACContinuous:
         self.critic_1_optimizer = torch.optim.Adam(self.critic_1.parameters(), lr=critic_lr)
         self.critic_2_optimizer = torch.optim.Adam(self.critic_2.parameters(), lr=critic_lr)
 
-        # 使用alpha的log值,可以使训练结果比较稳定
+        # 使用 alpha 的 log 值, 再exp, 目的保障 alpha 非负
         self.log_alpha = torch.tensor(np.log(0.01), dtype=torch.float)
-        self.log_alpha.requires_grad = True  # 可以对alpha求梯度
+        self.log_alpha.requires_grad = True  # 可以对 alpha 求梯度
         self.log_alpha_optimizer = torch.optim.Adam([self.log_alpha], lr=alpha_lr)
 
         self.target_entropy = target_entropy  # 目标熵的大小
