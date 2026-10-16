@@ -16,17 +16,16 @@ class PolicyNetContinuous(torch.nn.Module):
         self.action_bound = action_bound
 
     def forward(self, x):
-        # 前向传播得到动作和对应的对数概率密度
         x = F.relu(self.fc1(x))
         mu = self.fc_mu(x)
-        std = F.softplus(self.fc_std(x)) # softplus 保证 std>0
+        std = F.softplus(self.fc_std(x))
         dist = Normal(mu, std)
-        normal_sample = dist.rsample()  # rsample()重参数化采样
+        normal_sample = dist.rsample()            # 重参数化采样 u
         log_prob = dist.log_prob(normal_sample)
-        action = torch.tanh(normal_sample)
-        # 计算 tanh_normal分布 的对数概率密度
-        action = action * self.action_bound
-        log_prob = log_prob - torch.log(1 - torch.tanh(action).pow(2) + 1e-7)
+        tanh_action = torch.tanh(normal_sample)   # tanh(u) ∈ (-1, 1)
+        # 雅可比修正：log π(a) = log μ(u) - log(1 - tanh(u)^2)
+        log_prob = log_prob - torch.log(1 - tanh_action.pow(2) + 1e-7)
+        action = tanh_action * self.action_bound
         return action, log_prob
 
 
