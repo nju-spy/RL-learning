@@ -52,9 +52,8 @@ class ActorCritic:
         next_states = torch.tensor(transition_dict['next_states'], dtype=torch.float).to(self.device)
         dones = torch.tensor(transition_dict['dones'], dtype=torch.float).view(-1, 1).to(self.device)
 
-        # 价值网络TD目标
         td_target = rewards + self.gamma * self.critic(next_states) * (1 - dones)
-        td_delta = td_target - self.critic(states)  # TD误差
+        td_delta = td_target - self.critic(states)
         log_probs = torch.log(self.actor(states).gather(1, actions))
 
         actor_loss = torch.mean(-log_probs * td_delta.detach())

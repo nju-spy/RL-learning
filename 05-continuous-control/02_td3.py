@@ -60,7 +60,7 @@ class Critic(nn.Module):
 class TD3(object):
     def __init__(
             self, state_dim, action_dim, max_action, hidden_dim=256, gamma=0.99,
-            tau=0.005, policy_noise=0.2, noise_clip=0.5, policy_freq=2
+            tau=0.005, policy_noise=0.2, noise_clip=0.5, policy_freq=2, exploration_noise=0.1
     ):
         self.actor = Actor(state_dim, hidden_dim, action_dim, max_action).to(device)
         self.actor_target = copy.deepcopy(self.actor)
@@ -72,15 +72,19 @@ class TD3(object):
 
         self.max_action = max_action
         self.gamma = gamma
+        self.exploration_std = exploration_noise * max_action  # 环境交互时的探索噪声标准差
         self.tau = tau
         self.policy_noise = policy_noise
         self.noise_clip = noise_clip
         self.policy_freq = policy_freq
         self.total_it = 0
 
+    @torch.no_grad()
     def take_action(self, state):
         state = torch.FloatTensor(state.reshape(1, -1)).to(device)
-        return self.actor(state).cpu().data.numpy().flatten()
+        action = self.actor(state)
+        noise = torch.randn_like(action) * self.exploration_std
+        return (action + noise).clamp(-self.max_action, self.max_action).cpu().numpy().flatten()
 
     def update(self, transition_dict):
         self.total_it += 1

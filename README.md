@@ -1,6 +1,6 @@
 # RL Learning
 
-个人强化学习算法学习与实现，覆盖从表格方法、深度强化学习到离线强化学习的主流算法。
+强化学习算法学习与实现。
 
 ---
 
@@ -36,7 +36,7 @@
 
 实验时注意需要 rewards = (rewards + 8.0) / 8.0 把 [-16,0] 的奖励归一化到 [-1,1]
 
-**对应算法：** DDPG · TD3 · SAC · BCQ（离线 RL）
+**对应算法：** DDPG · TD3 · SAC
 
 ---
 
@@ -76,9 +76,7 @@ RL-learning/
 ├── 05-continuous-control/     # 连续控制
 │   ├── 01_ddpg.py             # DDPG
 │   ├── 02_td3.py              # TD3
-│   └── 03_sac_.py                 # SAC
-├── 06-offline-rl/             # 离线强化学习
-│   └── 01_bcq.py              # BCQ
+│   └── 03_sac_.py             # SAC
 └── utils/
-    └── rl_utils.py            # 公共工具函数(经验回放/离策略更新/同策略更新)
+    └── rl_utils.py            # 公共工具函数(经验回放/异策略更新/同策略更新)
 ```

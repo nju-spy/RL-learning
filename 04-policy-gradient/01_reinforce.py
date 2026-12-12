@@ -44,7 +44,7 @@ class REINFORCE:
             reward = reward_list[i]
             state = torch.tensor([state_list[i]], dtype=torch.float).to(self.device)
             action = torch.tensor([action_list[i]]).view(-1, 1).to(self.device)
-            log_prob = torch.log(self.policy_net(state).gather(1, action)) # 计算logπ(a|s)
+            log_prob = torch.log(self.policy_net(state).gather(1, action)) # 计算 logπ(a|s)
             G = self.gamma * G + reward # 累积折扣回报
             loss = -log_prob * G  # 每一步的损失函数
             loss.backward()  # 反向传播计算梯度

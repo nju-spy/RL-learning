@@ -21,7 +21,7 @@ for episode in range(N_TEST_EPISODES):
     steps = 0
 
     while True:
-        # 用确定性策略预测动作（测试时更稳定）
+        # 测试时，用确定性策略预测动作
         action, _states = model.predict(obs, deterministic=True)
         obs, reward, terminated, truncated, info = env.step(action)
 

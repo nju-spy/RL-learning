@@ -142,6 +142,7 @@ class TRPO:
         old_log_probs = torch.log(self.actor(states).gather(1, actions)).detach()
         old_action_dists = torch.distributions.Categorical(self.actor(states).detach())
         critic_loss = torch.mean(F.mse_loss(self.critic(states), td_target.detach()))
+        
         self.critic_optimizer.zero_grad()
         critic_loss.backward()
         self.critic_optimizer.step()  # 更新价值函数

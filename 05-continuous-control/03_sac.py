@@ -44,7 +44,7 @@ class QValue(torch.nn.Module):
         return self.fc_out(x)
 
 class SACContinuous:
-    ''' 处理连续动作的SAC算法 '''
+    ''' 处理连续动作的 SAC 算法 '''
     def __init__(self, state_dim = 3, hidden_dim = 256, action_dim = 1, action_bound = 2.0,
                  actor_lr = 3e-4, critic_lr = 3e-3, alpha_lr = 3e-4, target_entropy = -1, tau = 0.005, gamma = 0.99,
                  device = torch.device("cuda")):
